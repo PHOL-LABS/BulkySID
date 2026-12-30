@@ -147,6 +147,8 @@ GitHub Actions runs the host tests, cross-compiles the Raspberry Pi kernels,
 and verifies the two FAT images. Push a version tag such as `v0.1.0` to
 publish both ZIPs through the workflow. Each ZIP includes the image, its
 corresponding source archive, and checksums.
+To rebuild and publish an existing tag, run **Build SD images** from
+`main` and fill in the optional `release_tag` input.
 
 The workstation, panel state machine, MIDI stream parser, MIDIbox codec and
 patch data are under `src/`. GPIO, OLED, UART, USB, storage and I²S are in
