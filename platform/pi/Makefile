@@ -29,4 +29,6 @@ instruments.cpp: $(ROOT)/scripts/make-instruments.py
 %.o: %.cc
 	$(CPP) $(CPPFLAGS) -Wno-unused-parameter -c -o $@ $<
 
-$(OBJS): $(wildcard $(ROOT)/src/*.h) $(wildcard $(ROOT)/external/resid/*.h) $(ROOT)/platform/pi/sh1106device.h
+$(OBJS): $(wildcard $(ROOT)/src/*.h) $(wildcard $(ROOT)/external/resid/*.h)
+main.o: $(ROOT)/platform/pi/audio_queue.h $(ROOT)/platform/pi/sh1106device.h
+sh1106device.o: $(ROOT)/platform/pi/sh1106device.h

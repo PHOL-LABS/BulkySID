@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "panel.h"
 #include "resid_backend.h"
+#include "audio_queue.h"
 
 #include <algorithm>
 #include <array>
@@ -70,6 +71,38 @@ void testMidiParser() {
     overflow.back() = 0xf7;
     midi.feed(overflow.data(), overflow.size(), capture);
     check(capture.events == expected, "Oversized SysEx is consumed as a single invalid message");
+}
+
+void testAudioQueue() {
+    struct DacQueue {
+        unsigned queued = 0, writes = 0;
+        int peak = 0;
+        unsigned GetQueueSizeFrames() const { return 1152; }
+        unsigned GetQueueFramesAvail() const { return queued; }
+        int Write(const int16_t* samples, size_t bytes) {
+            const auto frames = bytes / (2 * sizeof(*samples));
+            check(queued + frames <= GetQueueSizeFrames(), "Audio refill fits the remaining queue space");
+            queued += frames;
+            ++writes;
+            for (unsigned i = 0; i < 2 * frames; ++i) peak = std::max(peak, std::abs(int(samples[i])));
+            return bytes;
+        }
+    } dac;
+    ReSidBackend backend;
+    Synth synth(backend);
+    fillAudioQueue(dac, synth);
+    check(dac.queued == dac.GetQueueSizeFrames() && dac.writes != 0, "Startup primes an empty DAC queue");
+    const auto writes = dac.writes;
+    fillAudioQueue(dac, synth);
+    check(dac.writes == writes, "Full DAC queue does not request more audio");
+
+    synth.audition(0, true);
+    for (unsigned i = 0; i < 8; ++i) {
+        dac.queued -= 2 * BlockSize; // One 128-frame stereo DMA transfer.
+        fillAudioQueue(dac, synth);
+        check(dac.queued == dac.GetQueueSizeFrames(), "Refill follows DMA consumption");
+    }
+    check(dac.peak > 100, "Audible SID samples are written to the DAC queue");
 }
 
 void testAsid() {
@@ -304,6 +337,7 @@ void testSoundAndControls() {
 
 int main() {
     testMidiParser();
+    testAudioQueue();
     testAsid();
     testBanks();
     testSoundAndControls();

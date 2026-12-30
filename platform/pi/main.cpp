@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "audio_queue.h"
 #include "panel.h"
 #include "resid_backend.h"
 #include "sh1106device.h"
@@ -239,14 +240,7 @@ private:
     };
 
     void fillAudio() {
-        if (!audioReady_) return;
-        unsigned space = audio_.GetQueueFramesAvail();
-        while (space >= 2 * BlockSize) {
-            int16_t block[2 * BlockSize];
-            station_.synth.render(block, BlockSize);
-            if (audio_.Write(block, sizeof block) != sizeof block) break;
-            space -= BlockSize;
-        }
+        if (audioReady_) fillAudioQueue(audio_, station_.synth);
     }
 
     void serviceIO() {

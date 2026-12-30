@@ -5,14 +5,19 @@ MIDI parts share up to eight stereo note slots. Each SID note uses one emulated
 chip per side, with three oscillators per chip and separate left and right
 settings. Set multiple parts to the same MIDI channel to layer instruments.
 
-## Test card
+## Update an existing SD card
 
-Flash `dist/BulkySID-test.img.gz` with Raspberry Pi Imager’s **Use custom**
-option. The image contains 64-bit kernels for Raspberry Pi 3 and Zero 2 W,
-Pi 4 and Pi 400, and Pi 5. The four-button FP4 profile is active on first boot.
-Both INI files are in the root of the flashed `BULKYSID` partition. On the
+Extract `dist/BulkySID-SD-update.zip` directly into the root of the
+`BULKYSID` FAT partition, beside `config.txt`, and replace the three existing
+kernel files. The archive contains the firmware for Raspberry Pi 3 and
+Zero 2 W, Pi 4 and Pi 400, and Pi 5. Keep the existing `PANEL.INI`, presets,
+and settings. After boot, **Global → Play test note** checks the DAC without
+a MIDI connection.
+
+On a newly prepared card, the four-button FP4 profile is active. For the
 two-button BulkyMIDI MT32-Pi, copy `FP2.INI` over `PANEL.INI` and reboot.
-The files are also under [platform/pi/boot](platform/pi/boot/) in the source.
+Both files are in the root of the FAT partition and under
+[platform/pi/boot](platform/pi/boot/) in the source.
 
 | Connection | BCM GPIO | Header pins |
 |---|---|---|
