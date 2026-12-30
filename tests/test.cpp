@@ -72,6 +72,111 @@ void testMidiParser() {
     check(capture.events == expected, "Oversized SysEx is consumed as a single invalid message");
 }
 
+void testAsid() {
+    class RegisterLog : public SidBackend {
+    public:
+        std::vector<std::array<unsigned, 3>> writes;
+        std::vector<std::array<unsigned, 2>> models;
+        unsigned resets = 0, cycles = 0;
+        void reset(unsigned chip, bool model) override { ++resets; setModel(chip, model); }
+        void setModel(unsigned chip, bool model) override { models.push_back({chip, model}); }
+        void write(unsigned chip, unsigned address, uint8_t value) override {
+            writes.push_back({chip, address, value});
+        }
+        void advance(unsigned, unsigned count) override { cycles += count; }
+        unsigned render(unsigned, int16_t*, unsigned) override { return 0; }
+    } log;
+
+    AsidPlayer decoder(log);
+    // Positions 0, 7, 18, 21, 22 and 25 span the four mask groups.
+    // ASID slots 22 and 25 both write oscillator 1's control register.
+    const uint8_t packed[] = {0xf0, 0x2d, 0x51, 1, 1, 16, 19, 1, 0, 16, 16,
+                              0x12, 0x34, 3, 0x0f, 0x20, 1, 0xf7};
+    decoder.receive(packed, sizeof packed - 1);
+    check(log.writes.empty(), "Reject incomplete ASID message atomically");
+    Bytes invalid(std::begin(packed), std::end(packed));
+    invalid.erase(invalid.end() - 2);
+    decoder.receive(invalid.data(), invalid.size());
+    check(log.writes.empty(), "Reject ASID mask/data mismatch atomically");
+    invalid.assign(std::begin(packed), std::end(packed));
+    invalid[8] = 0x80;
+    decoder.receive(invalid.data(), invalid.size());
+    check(log.writes.empty(), "Reject non-MIDI data bytes in ASID frame");
+
+    const uint8_t model[] = {0xf0, 0x2d, 0x32, 2, 0, 0xf7};
+    decoder.receive(model, sizeof model);
+    decoder.receive(packed, sizeof packed);
+    constexpr unsigned chip = FirstAsidChip + 2;
+    const std::vector<std::array<unsigned, 3>> expected = {
+        {chip, 0, 0x92}, {chip, 8, 0x34}, {chip, 0x15, 0x83}, {chip, 0x18, 0x0f},
+        {chip, 4, 0x20}, {chip, 4, 0x81}
+    };
+    check(log.writes == expected && log.resets == 1 && log.cycles == expected.size(),
+          "Restore ASID high bits, preserve duplicate register writes, and select SID 3");
+    check(log.models == std::vector<std::array<unsigned, 2>>{{chip, 0}}, "Apply ASID SID model");
+
+    MemorySD sd;
+    ReSidBackend backend;
+    Workstation station(sd, backend);
+    MidiParser midi;
+    Panel panel(station);
+    char top[21], bottom[21];
+    int16_t pcm[2 * BlockSize];
+    const uint8_t tone[] = {0xf0, 0x2d, 0x4e, 0x33, 0, 0, 3, 0, 0, 0, 0,
+                            0x34, 0x12, 0, 0x70, 0x0f, 0x21, 0xf7};
+    const uint8_t realtime = 0xf8;
+    midi.feed(tone, 6, station);
+    midi.feed(&realtime, 1, station);
+    midi.feed(tone + 6, sizeof tone - 6, station);
+    check(station.synth.asid.soundingChips() == 1, "Start on first DeepSID register frame");
+    panel.view(top, bottom);
+    check(!std::strcmp(top, "ASID MIDI"), "Panel indicates active ASID");
+    panel.turn(2);
+    check(station.synth.setup.level == 84, "Live encoder adjusts ASID master level");
+    for (unsigned i = 0; i < 80; ++i) station.synth.render(pcm, BlockSize);
+    for (unsigned i = 0; i < BlockSize; ++i)
+        check(pcm[2 * i] == pcm[2 * i + 1], "Single ASID SID is centered");
+    check(std::any_of(std::begin(pcm), std::end(pcm), [](short v) { return std::abs(int(v)) > 100; }),
+          "ASID plays real reSID audio through the workstation mixer");
+
+    uint8_t volume[] = {0xf0, 0x2d, 0x4e, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0xf7};
+    midi.feed(volume, sizeof volume, station);
+    station.synth.render(pcm, BlockSize);
+    check(!station.synth.asid.soundingChips() &&
+          std::all_of(std::begin(pcm), std::end(pcm), [](short v) { return v == 0; }),
+          "DeepSID volume-only pause silences the ASID chip");
+    volume[11] = 15;
+    midi.feed(volume, sizeof volume, station);
+    station.synth.render(pcm, BlockSize);
+    check(std::any_of(std::begin(pcm), std::end(pcm), [](short v) { return std::abs(int(v)) > 100; }),
+          "DeepSID volume-only resume retains oscillator registers");
+
+    Bytes second(std::begin(tone), std::end(tone));
+    second[2] = 0x50;
+    second[11] = 0x52;
+    midi.feed(second.data(), second.size(), station);
+    for (unsigned i = 0; i < 8; ++i) station.synth.render(pcm, BlockSize);
+    check(station.synth.asid.soundingChips() == 2, "DeepSID second chip");
+    bool stereo = false;
+    for (unsigned i = 0; i < BlockSize; ++i) stereo |= pcm[2 * i] != pcm[2 * i + 1];
+    check(stereo, "Multi-SID ASID uses stereo routing");
+
+    const uint8_t key[] = {0x90, 60, 110};
+    midi.feed(key, sizeof key, station);
+    const uint8_t stop[] = {0xf0, 0x2d, 0x4d, 0xf7};
+    midi.feed(stop, sizeof stop, station);
+    for (unsigned i = 0; i < 10; ++i) station.synth.render(pcm, BlockSize);
+    check(!station.synth.asid.soundingChips() &&
+          std::any_of(std::begin(pcm), std::end(pcm), [](short v) { return std::abs(int(v)) > 100; }),
+          "Stopping ASID leaves live MIDI synthesis active");
+    const uint8_t start[] = {0xf0, 0x2d, 0x4c, 0xf7};
+    midi.feed(start, sizeof start, station);
+    midi.feed(tone, sizeof tone, station);
+    check(station.synth.asid.soundingChips() == 1, "Explicit ASID start accepts a new stream");
+    station.synth.panic();
+    check(!station.synth.asid.soundingChips(), "Panic silences ASID");
+}
+
 void testBanks() {
     MemorySD sd;
     ReSidBackend backend;
@@ -199,6 +304,7 @@ void testSoundAndControls() {
 
 int main() {
     testMidiParser();
+    testAsid();
     testBanks();
     testSoundAndControls();
     std::cout << "BulkySID checks passed\n";

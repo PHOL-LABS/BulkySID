@@ -13,7 +13,7 @@ float frequency(float note) { return exp2f((note - 69) / 12) * 440; }
 unsigned midiChannel(const Part& part) { return part.channel >= 1 && part.channel <= 16 ? part.channel - 1 : 0; }
 }
 
-Synth::Synth(SidBackend& backend) : backend_(backend) {
+Synth::Synth(SidBackend& backend) : asid(backend), backend_(backend) {
     for (unsigned i = 0; i < PartCount; ++i) {
         factoryPatch(0, i, parts[i].patch);
         parts[i].program = i;
@@ -129,6 +129,7 @@ void Synth::updatePart(unsigned part) {
 }
 
 void Synth::panic() {
+    asid.stop();
     for (unsigned i = 0; i < PartCount; ++i) releasePart(i);
     for (auto& value : pedal_) value = false;
     for (auto& voice : voices_) voice.active = false;
@@ -392,6 +393,7 @@ void Synth::render(int16_t* stereo, unsigned frames) {
                 else voice.auditionFrames -= count;
             }
         }
+        asid.mix(mixed, count);
         const float master = setup.level / (100.0f * 32768);
         for (unsigned i = 0; i < 2 * count; ++i) {
             const float x = mixed[i] * master;

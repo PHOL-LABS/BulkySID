@@ -9,7 +9,7 @@ OPTIMIZE := -O3
 VPATH := $(ROOT)/src:$(ROOT)/external/resid:$(ROOT)/platform/pi
 RESID := sid envelope extfilt filter pot voice wave wave6581_PST wave6581_PS_ \
          wave6581_P_T wave6581__ST wave8580_PST wave8580_PS_ wave8580_P_T wave8580__ST
-OBJS := main.o sh1106device.o patch.o midi.o synth.o sysex.o storage.o workstation.o panel.o resid_backend.o \
+OBJS := main.o sh1106device.o patch.o midi.o synth.o asid.o sysex.o storage.o workstation.o panel.o resid_backend.o \
         instruments.o $(addsuffix .o,$(RESID))
 
 include $(CIRCLEHOME)/Rules.mk

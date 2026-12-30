@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "asid.h"
 #include "midi.h"
-#include "patch.h"
-#include "sid_backend.h"
 
 namespace bulky {
 
@@ -12,6 +11,7 @@ public:
     explicit Synth(SidBackend& backend);
     Part parts[PartCount];
     Setup setup;
+    AsidPlayer asid;
     MidiSink* output = nullptr;
 
     void channelMessage(const uint8_t* message);

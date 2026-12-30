@@ -19,7 +19,7 @@ target_include_directories(resid SYSTEM PUBLIC external/resid)
 target_compile_features(resid PUBLIC cxx_std_17)
 
 add_library(bulkysid
-    src/midi.cpp src/panel.cpp src/patch.cpp src/resid_backend.cpp src/storage.cpp src/synth.cpp
+    src/asid.cpp src/midi.cpp src/panel.cpp src/patch.cpp src/resid_backend.cpp src/storage.cpp src/synth.cpp
     src/sysex.cpp src/workstation.cpp ${CMAKE_CURRENT_BINARY_DIR}/instruments.cpp)
 target_include_directories(bulkysid PUBLIC src)
 target_link_libraries(bulkysid PUBLIC resid)

@@ -10,7 +10,9 @@ settings. Set multiple parts to the same MIDI channel to layer instruments.
 Flash `dist/BulkySID-test.img.gz` with Raspberry Pi Imager’s **Use custom**
 option. The image contains 64-bit kernels for Raspberry Pi 3 and Zero 2 W,
 Pi 4 and Pi 400, and Pi 5. The four-button FP4 profile is active on first boot.
-For FP2, copy the contents of `FP2.INI` over `PANEL.INI` on the boot partition.
+Both INI files are in the root of the flashed `BULKYSID` partition. On the
+two-button BulkyMIDI MT32-Pi, copy `FP2.INI` over `PANEL.INI` and reboot.
+The files are also under [platform/pi/boot](platform/pi/boot/) in the source.
 
 | Connection | BCM GPIO | Header pins |
 |---|---|---|
@@ -20,13 +22,16 @@ For FP2, copy the contents of `FP2.INI` over `PANEL.INI` on the boot partition.
 | FP4 Select, Back (PLAY/STOP), Previous and Next | 17, 27, 22, 23 | 11, 13, 15, 16 |
 | FP4 encoder A and B | 9, 10 | 21, 19 |
 | FP2 Select (SYNTH) and Back (ROM) | 17, 27 | 11, 13 |
-| FP2 encoder A and B via the original UP/DOWN signals | 22, 23 | 15, 16 |
+| FP2 encoder CLK and DAT | 22, 23 | 15, 16 |
+| FP2 encoder push, if wired (also Select) | 4 | 7 |
 
 Use the module’s 3.3 V GPIO interface and the opto-isolated MIDI circuit for DIN.
 The default OLED configuration is 128×64 at address `0x3c`. Both OLED orientation
 and encoder direction can be set in `PANEL.INI`. The two-button and four-button
-profiles follow the original module panel and MiniDexed hardware respectively.
-[BulkyMIDI-32 panel wiring](https://github.com/tebl/BulkyMIDI-32/tree/main/BulkyMIDI-32%20Module%20Panel)
+profiles follow the supplied BulkyMIDI MT32-Pi and MiniDexed setups respectively.
+The MT32-Pi reference sets `scheme = simple_encoder` in
+`reference/bulkymidi/mt32-pi.cfg`. Its driver defines the two buttons, encoder
+inputs, and switch GPIO. [MT32-Pi pin definitions](https://github.com/dwhinham/mt32-pi/blob/main/src/control/simpleencoder.cpp)
 
 The OLED shows **BulkySID** during startup, then opens the live screen. Play
 MIDI channel 1 to audition **Triangle Keys**. Channels 2–8 select the other
@@ -62,6 +67,28 @@ patches from the live screen.
 The factory **Instruments** bank contains eight original chromatic PCM
 instruments. Sustained instruments have loop points and all eight can be played
 from MIDI as sample patches. The separate WAV bank includes their root notes.
+
+## ASID over MIDI
+
+Connect the computer's MIDI interface output to BulkySID's DIN MIDI input.
+An interface supported in the Pi's USB MIDI host mode can also supply the
+stream. In a Web MIDI browser, select **ASID (MIDI)** in DeepSID, allow MIDI
+SysEx access, and select the interface's MIDI output. ASID uses SysEx
+messages, so there is no MIDI channel assignment. [DeepSID ASID sender](https://github.com/Chordian/deepsid/blob/master/js/handlers/jsSID-modified.js)
+
+BulkySID starts mixing on the first valid register frame and plays up to
+three streamed SIDs alongside the live synth. The live screen shows
+**ASID MIDI** during playback and the encoder adjusts master level. Pause
+or stop from the sender. Back on the live screen clears the current ASID
+playback locally. Incoming register frames can start it again.
+
+Single-SID playback is centered. When multiple SIDs are sounding, SID 1
+and 2 are left and right, and SID 3 is centered. The receiver uses the PAL
+SID clock and defaults to the 8580 model. It accepts explicit start and stop
+messages and the optional model message. The receiver supports register
+frames sent at the host's rate. OPL-FM and extended cycle timing are outside
+this implementation. Standard DIN bandwidth limits dense multi-SID streams.
+[ASID protocol specification](https://github.com/thomasj/asid-protocol/blob/main/protocol.md)
 
 ## MIDIbox SID V2
 

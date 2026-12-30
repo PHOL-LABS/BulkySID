@@ -30,6 +30,10 @@
   specification. This distribution includes an independent codec. MIOS8
   source, firmware, factory presets and assets are excluded.
   [MIDIbox SID V2 SysEx specification](https://github.com/midibox/mios8/blob/master/apps/synthesizers/midibox_sid_v2/doc/mbsidv2_sysex_implementation.txt)
+- **ASID interoperability** uses an independent receiver based on the
+  documented ASID wire format and checked against the DeepSID sender.
+  [ASID protocol specification](https://github.com/thomasj/asid-protocol/blob/main/protocol.md)
+  [DeepSID sender source](https://github.com/Chordian/deepsid/blob/master/js/handlers/jsSID-modified.js)
 - **Front panels** are based on tebl’s BulkyMIDI-32 designs. The FP4 design also
   includes the supplied LoopABM adaptation. The designs and artwork edits are
   under CC BY-SA 4.0 with their original attribution retained.

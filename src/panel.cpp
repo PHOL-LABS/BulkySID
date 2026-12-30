@@ -220,8 +220,13 @@ void Panel::turn(int detents) {
     if (!detents) return;
     status_[0] = 0;
     if (page_ == Live) {
-        auto& patch = station_.synth.parts[station_.selected].patch;
-        switch (station_.synth.setup.macro) {
+        auto& synth = station_.synth;
+        if (synth.asid.soundingChips()) {
+            synth.setup.level = clamp<int>(synth.setup.level + detents, 0, 100);
+            return;
+        }
+        auto& patch = synth.parts[station_.selected].patch;
+        switch (synth.setup.macro) {
         case 1: for (auto& side : patch.side) side.cutoff = clamp<int>(side.cutoff + detents * 16, 0, 2047); break;
         case 2: for (auto& side : patch.side) side.resonance = clamp<int>(side.resonance + detents, 0, 15); break;
         case 3: patch.volume = clamp<int>(patch.volume + detents, 0, 15); break;
@@ -235,6 +240,7 @@ void Panel::press(Control button) {
     status_[0] = 0;
     auto& part = station_.synth.parts[station_.selected];
     if (button == Control::Back) {
+        if (page_ == Live && station_.synth.asid.soundingChips()) station_.synth.asid.stop();
         if (audition_) { station_.synth.audition(station_.selected, false); audition_ = false; }
         if (editing_) editing_ = false;
         else if (page_ > Menu) { page_ = Menu; row_ = menuRow_; }
@@ -271,6 +277,12 @@ void Panel::view(char (&top)[21], char (&bottom)[21]) const {
     const auto& part = synth.parts[station_.selected];
     const auto& patch = part.patch;
     if (page_ == Live) {
+        const auto asidChips = synth.asid.soundingChips();
+        if (asidChips) {
+            snprintf(top, sizeof top, "ASID MIDI");
+            snprintf(bottom, sizeof bottom, "%c SID  Level %u", '0' + int(asidChips), synth.setup.level);
+            return;
+        }
         snprintf(top, sizeof top, "%u %s", station_.selected + 1, patch.name);
         const auto macro = synth.setup.macro;
         if (!macro) snprintf(bottom, sizeof bottom, "Select for menu");

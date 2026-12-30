@@ -94,7 +94,7 @@ private:
 
 struct BoardConfig {
     // FP4 from the supplied MiniDexed hardware profile.
-    unsigned prev = 22, next = 23, back = 27, select = 17, a = 9, b = 10;
+    unsigned prev = 22, next = 23, back = 27, select = 17, a = 9, b = 10, encoderButton = 0;
     unsigned address = 0x3c, rotation = 0, mirror = 0, reverse = 0, edges = 4;
 
     void read(PiFiles& files) {
@@ -111,6 +111,7 @@ struct BoardConfig {
                     prev = next = 0;
                     back = 27; select = 17;
                     a = 22; b = 23;
+                    encoderButton = 4;
                 }
                 continue;
             }
@@ -131,6 +132,7 @@ struct BoardConfig {
             if (!strcmp(line, "select")) select = value;
             if (!strcmp(line, "encoder_a")) a = value;
             if (!strcmp(line, "encoder_b")) b = value;
+            if (!strcmp(line, "encoder_button")) encoderButton = value;
         }
     }
 };
@@ -192,6 +194,7 @@ public:
         buttons_[1].init(config_.next);
         buttons_[2].init(config_.select);
         buttons_[3].init(config_.back);
+        encoderButton_.init(config_.encoderButton);
         if (config_.a && config_.b && config_.a != config_.b) {
             a_.AssignPin(config_.a);
             b_.AssignPin(config_.b);
@@ -349,6 +352,7 @@ private:
         }
         for (unsigned i = 0; i < 4; ++i)
             if (buttons_[i].pressed(now)) panel_.press(Control(i));
+        if (encoderButton_.pressed(now)) panel_.press(Control::Select);
         if (now - lastDisplay_ < 35000) return;
         lastDisplay_ = now;
         char top[21], bottom[21];
@@ -380,6 +384,7 @@ private:
     BoardConfig config_;
     CSH1106Device* display_ = nullptr;
     Button buttons_[4];
+    Button encoderButton_;
     CGPIOPin a_, b_;
     unsigned encoder_ = 0, readyAt_ = 0, lastDisplay_ = 0;
     int transitions_ = 0;

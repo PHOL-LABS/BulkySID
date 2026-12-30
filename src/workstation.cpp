@@ -52,6 +52,10 @@ bool Workstation::patchMessage(unsigned part, unsigned bank, unsigned program, b
 }
 
 void Workstation::sysex(const uint8_t* message, unsigned count) {
+    if (count >= 2 && message[1] == 0x2d) {
+        synth.asid.receive(message, count);
+        return;
+    }
     if (!midibox::header(message, count) || message[5] != synth.setup.device) return;
     const auto command = message[6];
     bool acknowledge = false;
