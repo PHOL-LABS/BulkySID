@@ -5,7 +5,14 @@ MIDI parts share up to eight stereo note slots. Each SID note uses one emulated
 chip per side, with three oscillators per chip and separate left and right
 settings. Set multiple parts to the same MIDI channel to layer instruments.
 
-## Update an existing SD card
+## SD card images
+
+Choose **BulkySID-FP4.zip** for the four-button MiniDexed panel or
+**BulkySID-FP2.zip** for the two-button BulkyMIDI MT32-Pi panel. Extract the
+ZIP and flash its `.img` with Raspberry Pi Imager’s **Use custom** option.
+Each image starts with the matching panel profile. [GitHub Releases](https://github.com/PHOL-LABS/BulkySID/releases)
+
+### Update an existing BulkySID card
 
 Extract `dist/BulkySID-SD-update.zip` directly into the root of the
 `BULKYSID` FAT partition, beside `config.txt`, and replace the three existing
@@ -14,9 +21,8 @@ Zero 2 W, Pi 4 and Pi 400, and Pi 5. Keep the existing `PANEL.INI`, presets,
 and settings. After boot, **Global → Play test note** checks the DAC without
 a MIDI connection.
 
-On a newly prepared card, the four-button FP4 profile is active. For the
-two-button BulkyMIDI MT32-Pi, copy `FP2.INI` over `PANEL.INI` and reboot.
-Both files are in the root of the FAT partition and under
+To switch an existing card to FP2, copy `FP2.INI` over `PANEL.INI` and
+reboot. Both files are in the root of the FAT partition and under
 [platform/pi/boot](platform/pi/boot/) in the source.
 
 | Connection | BCM GPIO | Header pins |
@@ -41,9 +47,10 @@ inputs, and switch GPIO. [MT32-Pi pin definitions](https://github.com/dwhinham/m
 The OLED shows **BulkySID** during startup, then opens the live screen. Play
 MIDI channel 1 to audition **Triangle Keys**. Channels 2–8 select the other
 default parts. The encoder controls cutoff on the live screen by default.
-Select opens the menu. Turn to browse, press Select to edit or execute, and
-press Back to leave a field or page. On FP4, Previous and Next also browse
-patches from the live screen.
+
+## Menu navigation
+
+![BulkySID controls and menu levels. Select opens the menu, a page, or a value. Turn the encoder to browse or adjust. Back moves up one level.](assets/menu-navigation.svg)
 
 ## Patch editing and playing
 
@@ -133,8 +140,13 @@ For the Pi build, put Arm GNU’s `aarch64-none-elf-` toolchain on PATH, then ru
 revision supplied with the MiniDexed reference. `BULKYSID_BUILD_DIR` can point
 to a Linux filesystem build directory. Run `bash scripts/fetch-pi-boot.sh`
 and then `bash scripts/make-sd.sh` with `dosfstools` and `mtools` installed.
-The image script’s first argument can point to another
-directory of compatible Raspberry Pi firmware files.
+The image script takes an optional boot firmware directory, output path,
+and panel profile (`fp4` or `fp2`).
+
+GitHub Actions runs the host tests, cross-compiles the Raspberry Pi kernels,
+and verifies the two FAT images. Push a version tag such as `v0.1.0` to
+publish both ZIPs through the workflow. Each ZIP includes the image, its
+corresponding source archive, and checksums.
 
 The workstation, panel state machine, MIDI stream parser, MIDIbox codec and
 patch data are under `src/`. GPIO, OLED, UART, USB, storage and I²S are in
