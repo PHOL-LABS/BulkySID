@@ -11,6 +11,13 @@ on:
         description: Existing version tag to publish from main (blank builds only)
         type: string
         required: false
+      hosted_runner:
+        description: GitHub-hosted Ubuntu runner image
+        type: choice
+        options:
+          - ubuntu-24.04
+          - ubuntu-22.04
+        default: ubuntu-24.04
 
 permissions:
   contents: read
@@ -22,7 +29,7 @@ defaults:
 jobs:
   build:
     name: Test and build FP4 and FP2
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.hosted_runner || 'ubuntu-24.04' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,7 +85,7 @@ jobs:
       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && startsWith(inputs.release_tag, 'v'))
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.hosted_runner || 'ubuntu-24.04' }}
     concurrency:
       group: release-${{ inputs.release_tag || github.ref_name }}
     permissions:
